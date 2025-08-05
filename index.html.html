@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FARO 2025 - BAJO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb; /* bg-gray-50 */
+        }
+        .view {
+            display: none;
+        }
+        .view.active {
+            display: block;
+        }
+        .student-item-name, .class-card-content {
+            cursor: pointer;
+        }
+        .action-btn {
+            background: none; border: none; cursor: pointer; font-weight: bold;
+            padding: 0.25rem 0.5rem; border-radius: 9999px; transition: all 0.2s;
+            font-size: 1.1rem;
+        }
+        .link-icon {
+            font-size: 1.2rem;
+            text-decoration: none;
+        }
+        .edit-btn { color: #3b82f6; }
+        .edit-btn:hover { color: #1d4ed8; background-color: #dbeafe; }
+        .delete-btn { color: #ef4444; }
+        .delete-btn:hover { color: #b91c1c; background-color: #fee2e2; }
+        .back-btn {
+            display: inline-flex; align-items: center;
+            padding: 0.5rem 1rem; background-color: #4b5563; /* bg-gray-600 */
+            color: white; border-radius: 0.375rem; /* rounded-md */
+            text-decoration: none; transition: background-color 0.2s;
+        }
+        .back-btn:hover { background-color: #374151; /* bg-gray-700 */ }
+        .link-btn {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            background-color: #e5e7eb; padding: 0.5rem 1rem;
+            border-radius: 0.5rem; text-decoration: none; color: #1f2937;
+            transition: background-color 0.2s;
+        }
+        .link-btn:hover { background-color: #d1d5db; }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div id="app-container" class="container mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- VISTA PRINCIPAL -->
+        <div id="main-view" class="view active">
+            <header class="text-center mb-8">
+                <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">FARO 2025 - BAJO</h1>
+                <p class="text-md sm:text-lg text-gray-600 mt-2">Seguimiento del progreso del curso y gestión de alumnos</p>
+            </header>
+
+            <section class="mb-10 p-6 bg-white rounded-lg shadow-md border border-gray-200">
+                <h2 class="text-2xl font-bold mb-4 text-gray-800">Gestión de Alumnos</h2>
+                <form id="add-student-form" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                    <div class="sm:col-span-1"><label for="student-name" class="block text-sm font-medium text-gray-700 mb-1">Nombre del Alumno</label><input type="text" id="student-name" placeholder="Ej: Ana Pérez" class="w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"></div>
+                    <div class="sm:col-span-1"><label for="student-shift" class="block text-sm font-medium text-gray-700 mb-1">Turno</label><select id="student-shift" class="w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"><option value="turno1">Primer Turno</option><option value="turno2">Segundo Turno</option></select></div>
+                    <div class="sm:col-span-1"><button type="submit" class="w-full bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">Agregar Alumno</button></div>
+                </form>
+                <div id="student-lists" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div><h3 class="text-lg font-semibold mb-2 text-gray-700">Primer Turno</h3><ul id="turno1-list" class="space-y-2"></ul></div>
+                    <div><h3 class="text-lg font-semibold mb-2 text-gray-700">Segundo Turno</h3><ul id="turno2-list" class="space-y-2"></ul></div>
+                </div>
+            </section>
+
+            <div class="flex justify-center flex-wrap gap-4 mb-8">
+                <div class="flex items-center"><span class="h-4 w-4 rounded-full bg-blue-500 mr-2"></span><span class="text-sm font-medium">Próxima Clase</span></div>
+                <div class="flex items-center"><span class="h-4 w-4 rounded-full bg-green-500 mr-2"></span><span class="text-sm font-medium">Última Clase Vista</span></div>
+                <div class="flex items-center"><span class="h-4 w-4 rounded-full bg-gray-300 mr-2"></span><span class="text-sm font-medium">Clase Futura</span></div>
+                <div class="flex items-center"><span class="h-4 w-4 rounded-full bg-white border-2 border-gray-300 mr-2"></span><span class="text-sm font-medium">Clase Pasada</span></div>
+            </div>
+
+            <main id="class-schedule" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></main>
+        </div>
+
+        <!-- VISTA DETALLE ALUMNO -->
+        <div id="student-detail-view" class="view">
+            <header class="mb-6"><a href="#" class="back-btn" data-target="main-view">← Volver al Inicio</a></header>
+            <div class="p-6 bg-white rounded-lg shadow-md border border-gray-200">
+                <h2 id="student-detail-name" class="text-3xl font-bold text-gray-900 mb-4"></h2>
+                <div id="student-classes-list" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- VISTA DETALLE CLASE -->
+        <div id="class-detail-view" class="view">
+            <header class="mb-6"><a href="#" class="back-btn" data-target="main-view">← Volver al Inicio</a></header>
+            <div class="p-6 bg-white rounded-lg shadow-md border border-gray-200">
+                <div class="flex justify-between items-center">
+                    <h2 id="class-detail-title" class="text-3xl font-bold text-gray-900"></h2>
+                    <button id="detail-view-edit-btn" class="action-btn edit-btn" title="Editar temario">✏️</button>
+                </div>
+                <p id="class-detail-date" class="text-lg text-gray-600 mb-2"></p>
+                <div id="class-detail-topics" class="text-base text-gray-700 mb-4 p-4 bg-gray-50 rounded-lg border"></div>
+                <div id="class-detail-links" class="mb-6 flex flex-wrap gap-4"></div>
+                <h3 class="text-xl font-semibold mb-4 text-gray-800">Asistencia de Alumnos</h3>
+                <div id="class-students-list" class="space-y-3"></div>
+            </div>
+        </div>
+        
+        <!-- VISTA EDICIÓN CLASE -->
+        <div id="edit-class-view" class="view">
+            <header class="mb-6"><h2 id="edit-class-header" class="text-3xl font-bold text-gray-900"></h2></header>
+            <div class="p-6 bg-white rounded-lg shadow-md border border-gray-200">
+                <form id="edit-class-form" class="space-y-4">
+                    <div>
+                        <label for="edit-class-title" class="block text-sm font-medium text-gray-700">Título</label>
+                        <input type="text" id="edit-class-title" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="edit-class-development" class="block text-sm font-medium text-gray-700">Desarrollo</label>
+                        <textarea id="edit-class-development" rows="4" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"></textarea>
+                    </div>
+                    <div>
+                        <label for="edit-class-song" class="block text-sm font-medium text-gray-700">Canción</label>
+                        <input type="text" id="edit-class-song" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="edit-class-chords" class="block text-sm font-medium text-gray-700">Link a Acordes</label>
+                        <input type="url" id="edit-class-chords" placeholder="https://..." class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="edit-class-exercises" class="block text-sm font-medium text-gray-700">Link a Ejercicios</label>
+                        <input type="url" id="edit-class-exercises" placeholder="https://..." class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="flex justify-end gap-4 pt-4">
+                        <button type="button" id="cancel-edit-class" class="bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 px-4 rounded-lg">Cancelar</button>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg">Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- VISTA EDICIÓN ALUMNO -->
+        <div id="edit-student-view" class="view">
+            <header class="mb-6"><h2 id="edit-student-header" class="text-3xl font-bold text-gray-900"></h2></header>
+            <div class="p-6 bg-white rounded-lg shadow-md border border-gray-200">
+                <form id="edit-student-form" class="space-y-4">
+                    <div>
+                        <label for="edit-student-name" class="block text-sm font-medium text-gray-700">Nombre del Alumno</label>
+                        <input type="text" id="edit-student-name" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="edit-student-shift" class="block text-sm font-medium text-gray-700">Turno</label>
+                        <select id="edit-student-shift" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                            <option value="turno1">Primer Turno</option>
+                            <option value="turno2">Segundo Turno</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-end gap-4 pt-4">
+                        <button type="button" id="cancel-edit-student" class="bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 px-4 rounded-lg">Cancelar</button>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg">Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- CONFIGURACIÓN INICIAL ---
+        const config = {
+            startDate: '2025-08-05T09:00:00',
+            totalClasses: 17,
+            classContents: [
+                { title: "El Primer Contacto y el Pulso.", development: "Anatomía y Postura: El Primer Contacto. Postura y Afinación. Mano Derecha: El Motor del Groove. Mano Izquierda: Creando las Notas", song: "Digno de Adorar.", chordsUrl: "https://drive.google.com/file/d/1DCRwrvX7baKWkJAAI360m3DdQw_0BwBe9/view?usp=drive_link", exercisesUrl: "https://drive.google.com/drive/folders/1aa6ff8OAWrqwxp6XUQrdIzYwLo_-c_mW?usp=sharing" },
+                { title: "Ritmo y Primeras Lineas", development: "El Ritmo es el Esqueleto. Negras, Blancas y Corcheas. Dando Pulso a las Canciones", song: "Digno de Adorar", chordsUrl: "https://drive.google.com/file/d/1DCRwrvX7baKWkJAAI360m3DdQw_0BwBe9/view?usp=drive_link", exercisesUrl: "" },
+                { title: "El Pilar del Acorde - La Quinta", development: "La Tónica y su Mejor Amiga, la Quinta. Fórmula Mágica", song: "Te Doy Gloria", chordsUrl: "https://drive.google.com/file/d/1pfQJMOZUFdyhzwIQuGdlvn2uMkBQwSO7/view?usp=drive_link", exercisesUrl: "https://drive.google.com/drive/folders/1ZFUYMVn_Z65aEqGpRJLHQ7U7hryNcq39?usp=drive_link" },
+                { title: "Dando Color - La Tercera", development: "El Corazón del Acorde, la Tercera. Fórmulas de Terceras.", song: "Vine a Adorarte", chordsUrl: "https://drive.google.com/file/d/1kdwkr3KzquG5pve2c2vVyQxuQ2DS7dJY/view?usp=drive_link", exercisesUrl: "https://drive.google.com/drive/folders/1oevcojilxIHTJ-Tq7YsQIz2E6RKKYScP?usp=drive_link" },
+                { title: "Conectando los Puntos", development: "El Bajo como Puente. Walking Bass Básico y la Octava.", song: "Canción?", chordsUrl: "", exercisesUrl: "https://drive.google.com/drive/folders/1F4xyaY0BLfwnNOYOmxr32Tyr1hqufIVS?usp=drive_link" },
+                { title: "La Escala \"Mágica\" - Pentatónica", development: "La Herramienta para Improvisar. El Patrón 1 (El más famoso).", song: "Canción", chordsUrl: "", exercisesUrl: "https://drive.google.com/drive/folders/1v9AOYmbrMMzMEDy4xmZRh3NVskPSVqz3?usp=drive_link" },
+                { title: "El Groove es el Rey", development: "Trabajar con ritmos de corcheas. La importancia de la dinámica (tocar suave/fuerte). La sincronización con la batería.", song: "?", chordsUrl: "", exercisesUrl: "" },
+                { title: "El Toque Profesional - Cromatismos", development: "Aproximaciones Cromáticas. Aprender a usar aproximaciones cromáticas para conectar acordes de forma elegante y profesional.", song: "Canción", chordsUrl: "", exercisesUrl: "https://drive.google.com/drive/folders/1TJoXixiTvWQjpkkfGrUGvB_wtkTLIA9L?usp=drive_link" },
+                { title: "Título de la Clase 9", development: "Temas a desarrollar.", song: "Canción de Práctica", chordsUrl: "", exercisesUrl: "" },
+                { title: "Título de la Clase 10", development: "Temas a desarrollar.", song: "Canción de Práctica", chordsUrl: "", exercisesUrl: "" },
+                { title: "Título de la Clase 11", development: "Temas a desarrollar.", song: "Canción de Práctica", chordsUrl: "", exercisesUrl: "" },
+                { title: "Título de la Clase 12", development: "Temas a desarrollar.", song: "Canción de Práctica", chordsUrl: "", exercisesUrl: "" },
+                { title: "Título de la Clase 13", development: "Temas a desarrollar.", song: "Canción de Práctica", chordsUrl: "", exercisesUrl: "" },
+                { title: "Título de la Clase 14", development: "Temas a desarrollar.", song: "Canción de Práctica", chordsUrl: "", exercisesUrl: "" },
+                { title: "Título de la Clase 15", development: "Temas a desarrollar.", song: "Canción de Práctica", chordsUrl: "", exercisesUrl: "" },
+                { title: "Título de la Clase 16", development: "Temas a desarrollar.", song: "Canción de Práctica", chordsUrl: "", exercisesUrl: "" },
+                { title: "Presentación de Proyectos Finales", development: "Cierre del curso.", song: "Canción Final", chordsUrl: "", exercisesUrl: "" }
+            ]
+        };
+
+        // --- ESTADO DE LA APLICACIÓN ---
+        let state = {
+            students: [],
+            classes: [],
+            currentView: 'main-view',
+            selectedStudentId: null,
+            selectedClassId: null,
+        };
+
+        // --- FUNCIONES DE ESTADO Y DATOS ---
+        const saveState = () => localStorage.setItem('studentTrackerState', JSON.stringify(state));
+        
+        const loadState = () => {
+            const savedState = localStorage.getItem('studentTrackerState');
+            if (savedState) {
+                state = JSON.parse(savedState);
+                state.classes.forEach(c => {
+                    if (c.content && c.content.chordsUrl === undefined) {
+                        c.content.chordsUrl = "";
+                        c.content.exercisesUrl = "";
+                    }
+                });
+            } else {
+                initializeData();
+            }
+        };
+
+        const initializeClasses = () => {
+            state.classes = [];
+            let currentDate = new Date(config.startDate);
+            for (let i = 0; i < config.totalClasses; i++) {
+                state.classes.push({
+                    id: `class-${i + 1}`,
+                    classNumber: i + 1,
+                    date: new Date(currentDate.getTime()).toISOString().split('T')[0],
+                    content: config.classContents[i] || { title: "Título", development: "Desarrollo", song: "Canción", chordsUrl: "", exercisesUrl: "" }
+                });
+                currentDate.setDate(currentDate.getDate() + 7);
+            }
+        };
+        
+        const initializeData = () => {
+            initializeClasses();
+            const initialStudents = [
+                { name: "Candela Lucchecci", shift: "turno1" },
+                { name: "Juan Ignacio Calabrese", shift: "turno1" },
+                { name: "Manuel de Haro", shift: "turno1" },
+                { name: "Matias Cardoso", shift: "turno1" },
+                { name: "Franco Lepieslewicz", shift: "turno1" },
+            ];
+
+            state.students = initialStudents.map(student => ({
+                id: `student-${Date.now()}-${Math.random()}`,
+                name: student.name,
+                shift: student.shift,
+                attendance: state.classes.map(c => ({ classId: c.id, status: 'pendiente', notes: '' }))
+            }));
+        };
+
+        const formatClassContent = (content) => {
+            if (!content) return '';
+            return `<strong>${content.title}</strong><br>${content.development}<br><u>${content.song}</u>`;
+        };
+
+        // --- LÓGICA DE NAVEGACIÓN ---
+        const navigateTo = (viewId, studentId = null, classId = null) => {
+            state.currentView = viewId;
+            state.selectedStudentId = studentId;
+            state.selectedClassId = classId;
+            render();
+        };
+
+        // --- FUNCIONES DE RENDERIZADO ---
+        const render = () => {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(state.currentView).classList.add('active');
+
+            if (state.currentView === 'main-view') renderMainView();
+            if (state.currentView === 'student-detail-view') renderStudentDetailView();
+            if (state.currentView === 'class-detail-view') renderClassDetailView();
+            if (state.currentView === 'edit-class-view') renderEditClassView();
+            if (state.currentView === 'edit-student-view') renderEditStudentView();
+            
+            saveState();
+        };
+
+        const renderMainView = () => {
+            const turno1List = document.getElementById('turno1-list');
+            const turno2List = document.getElementById('turno2-list');
+            turno1List.innerHTML = '';
+            turno2List.innerHTML = '';
+
+            state.students.forEach(student => {
+                const list = student.shift === 'turno1' ? turno1List : turno2List;
+                const listItem = document.createElement('li');
+                listItem.className = 'flex justify-between items-center p-2 bg-gray-100 rounded-md';
+                
+                listItem.innerHTML = `
+                    <span class="student-item-name flex-grow text-gray-800" data-student-id="${student.id}">${student.name}</span>
+                    <div>
+                        <button class="action-btn edit-btn" data-student-id="${student.id}" title="Editar alumno">✏️</button>
+                        <button class="action-btn delete-btn" data-student-id="${student.id}" title="Eliminar alumno">✖️</button>
+                    </div>
+                `;
+                list.appendChild(listItem);
+            });
+
+            const scheduleContainer = document.getElementById('class-schedule');
+            scheduleContainer.innerHTML = '';
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            let nextClassIndex = state.classes.findIndex(c => new Date(c.date + 'T00:00:00') >= today);
+
+            state.classes.forEach((classInfo, index) => {
+                let status, statusStyles, statusText;
+                if (index === nextClassIndex) { status = 'next'; statusStyles = 'bg-blue-500 text-white border-blue-600 transform md:scale-105 shadow-xl'; statusText = 'Próxima Clase'; }
+                else if (index === nextClassIndex - 1) { status = 'last-viewed'; statusStyles = 'bg-green-500 text-white border-green-600'; statusText = 'Última Clase Vista'; }
+                else if (nextClassIndex === -1 && index === state.classes.length - 1) { status = 'last-viewed'; statusStyles = 'bg-green-500 text-white border-green-600'; statusText = 'Última Clase Vista'; }
+                else if (index > nextClassIndex && nextClassIndex !== -1) { status = 'future'; statusStyles = 'bg-gray-200 border-gray-300'; statusText = 'Clase Futura'; }
+                else { status = 'past'; statusStyles = 'bg-white border-gray-300'; statusText = 'Clase Pasada'; }
+
+                const card = document.createElement('div');
+                card.className = `p-5 rounded-lg border-2 shadow-md transition-all duration-300 ${statusStyles} hover:shadow-lg hover:-translate-y-1`;
+                
+                const displayDate = new Date(classInfo.date + 'T12:00:00');
+                const formattedDate = new Intl.DateTimeFormat('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(displayDate);
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <h2 class="text-xl font-bold">Clase ${classInfo.classNumber}</h2>
+                        <div class="flex items-center">
+                            ${classInfo.content.chordsUrl ? `<a href="${classInfo.content.chordsUrl}" target="_blank" class="action-btn link-icon" title="Ver acordes">🎵</a>` : ''}
+                            ${classInfo.content.exercisesUrl ? `<a href="${classInfo.content.exercisesUrl}" target="_blank" class="action-btn link-icon" title="Ver ejercicios">🏋️</a>` : ''}
+                            <button class="action-btn edit-btn" data-class-id="${classInfo.id}" title="Editar temario">✏️</button>
+                        </div>
+                    </div>
+                    <div class="class-card-content" data-class-id="${classInfo.id}">
+                        <span class="text-xs font-semibold uppercase px-2 py-1 rounded-full mb-2 inline-block ${status === 'next' || status === 'last-viewed' ? 'bg-white/20' : 'bg-gray-300/60 text-gray-700'}">${statusText}</span>
+                        <p class="text-sm font-medium mb-3">${formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1)}</p>
+                        <div class="text-base">${formatClassContent(classInfo.content)}</div>
+                    </div>
+                `;
+                scheduleContainer.appendChild(card);
+            });
+        };
+
+        const renderStudentDetailView = () => {
+            const student = state.students.find(s => s.id === state.selectedStudentId);
+            if (!student) { navigateTo('main-view'); return; }
+
+            document.getElementById('student-detail-name').textContent = student.name;
+            const listContainer = document.getElementById('student-classes-list');
+            listContainer.innerHTML = '';
+
+            student.attendance.forEach(att => {
+                const classInfo = state.classes.find(c => c.id === att.classId);
+                const item = document.createElement('div');
+                item.className = 'p-4 border rounded-lg bg-gray-50';
+                
+                let linksHTML = '';
+                if (classInfo.content.chordsUrl) {
+                    linksHTML += `<a href="${classInfo.content.chordsUrl}" target="_blank" class="link-btn">Ver Acordes 🎵</a>`;
+                }
+                if (classInfo.content.exercisesUrl) {
+                    linksHTML += `<a href="${classInfo.content.exercisesUrl}" target="_blank" class="link-btn">Ver Ejercicios 🏋️</a>`;
+                }
+
+                item.innerHTML = `
+                    <div class="flex flex-col sm:flex-row justify-between sm:items-center">
+                        <div>
+                            <h4 class="font-bold text-lg">Clase ${classInfo.classNumber}</h4>
+                            <div class="text-sm text-gray-800 mt-1">${formatClassContent(classInfo.content)}</div>
+                            <p class="text-sm text-gray-500 mt-2">${new Date(classInfo.date + 'T12:00:00').toLocaleDateString('es-ES', {dateStyle: 'full'})}</p>
+                            <div class="mt-3 flex flex-wrap gap-4">${linksHTML}</div>
+                        </div>
+                        <div class="mt-4 sm:mt-0">
+                            <select class="attendance-select border-gray-300 rounded-md" data-student-id="${student.id}" data-class-id="${classInfo.id}">
+                                <option value="pendiente" ${att.status === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+                                <option value="presente" ${att.status === 'presente' ? 'selected' : ''}>Presente</option>
+                                <option value="ausente" ${att.status === 'ausente' ? 'selected' : ''}>Ausente</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <label class="block text-sm font-medium text-gray-700">Notas:</label>
+                        <textarea class="notes-input w-full p-2 border border-gray-300 rounded-md mt-1 resize-y" placeholder="Añadir notas..." rows="3" data-student-id="${student.id}" data-class-id="${classInfo.id}">${att.notes}</textarea>
+                    </div>
+                `;
+                listContainer.appendChild(item);
+            });
+        };
+
+        const renderClassDetailView = () => {
+            const classInfo = state.classes.find(c => c.id === state.selectedClassId);
+            if (!classInfo) { navigateTo('main-view'); return; }
+
+            document.getElementById('class-detail-title').textContent = `Clase ${classInfo.classNumber}`;
+            document.getElementById('class-detail-date').textContent = new Date(classInfo.date + 'T12:00:00').toLocaleDateString('es-ES', {dateStyle: 'full'});
+            document.getElementById('class-detail-topics').innerHTML = formatClassContent(classInfo.content);
+            
+            const linksContainer = document.getElementById('class-detail-links');
+            linksContainer.innerHTML = '';
+            if (classInfo.content.chordsUrl) {
+                linksContainer.innerHTML += `<a href="${classInfo.content.chordsUrl}" target="_blank" class="link-btn">Ver Acordes 🎵</a>`;
+            }
+            if (classInfo.content.exercisesUrl) {
+                linksContainer.innerHTML += `<a href="${classInfo.content.exercisesUrl}" target="_blank" class="link-btn">Ver Ejercicios 🏋️</a>`;
+            }
+
+            const listContainer = document.getElementById('class-students-list');
+            listContainer.innerHTML = '';
+            
+            const statusColors = { presente: 'bg-green-100 text-green-800', ausente: 'bg-red-100 text-red-800', pendiente: 'bg-gray-100 text-gray-800' };
+            const statusText = { presente: 'Presente', ausente: 'Ausente', pendiente: 'Pendiente' };
+
+            state.students.forEach(student => {
+                const attendance = student.attendance.find(att => att.classId === classInfo.id);
+                const item = document.createElement('div');
+                item.className = 'p-3 bg-white rounded-md border';
+                
+                const notesHTML = attendance.notes 
+                    ? `<div class="mt-2 pt-2 border-t border-gray-200"><p class="text-sm text-gray-600 whitespace-pre-wrap"><span class="font-semibold">Notas:</span> ${attendance.notes}</p></div>`
+                    : '';
+
+                item.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="font-medium">${student.name} (${student.shift === 'turno1' ? 'T1' : 'T2'})</span>
+                        <span class="px-3 py-1 text-sm font-semibold rounded-full ${statusColors[attendance.status]}">${statusText[attendance.status]}</span>
+                    </div>
+                    ${notesHTML}
+                `;
+                listContainer.appendChild(item);
+            });
+             if (state.students.length === 0) {
+                listContainer.innerHTML = '<p class="text-gray-500">Aún no hay alumnos registrados.</p>';
+            }
+        };
+
+        const renderEditClassView = () => {
+            const classInfo = state.classes.find(c => c.id === state.selectedClassId);
+            if (!classInfo) { navigateTo('main-view'); return; }
+
+            document.getElementById('edit-class-header').textContent = `Editando Clase ${classInfo.classNumber}`;
+            document.getElementById('edit-class-title').value = classInfo.content.title;
+            document.getElementById('edit-class-development').value = classInfo.content.development;
+            document.getElementById('edit-class-song').value = classInfo.content.song;
+            document.getElementById('edit-class-chords').value = classInfo.content.chordsUrl;
+            document.getElementById('edit-class-exercises').value = classInfo.content.exercisesUrl;
+        };
+
+        const renderEditStudentView = () => {
+            const student = state.students.find(s => s.id === state.selectedStudentId);
+            if (!student) { navigateTo('main-view'); return; }
+
+            document.getElementById('edit-student-header').textContent = `Editando Alumno`;
+            document.getElementById('edit-student-name').value = student.name;
+            document.getElementById('edit-student-shift').value = student.shift;
+        };
+
+        // --- MANEJADORES DE EVENTOS ---
+        document.getElementById('add-student-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const nameInput = document.getElementById('student-name');
+            const shiftSelect = document.getElementById('student-shift');
+            const name = nameInput.value.trim();
+            if (name) {
+                const newStudent = {
+                    id: `student-${Date.now()}`,
+                    name: name,
+                    shift: shiftSelect.value,
+                    attendance: state.classes.map(c => ({ classId: c.id, status: 'pendiente', notes: '' }))
+                };
+                state.students.push(newStudent);
+                nameInput.value = '';
+                render();
+            }
+        });
+
+        document.getElementById('edit-class-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const classInfo = state.classes.find(c => c.id === state.selectedClassId);
+            if (classInfo) {
+                classInfo.content.title = document.getElementById('edit-class-title').value;
+                classInfo.content.development = document.getElementById('edit-class-development').value;
+                classInfo.content.song = document.getElementById('edit-class-song').value;
+                classInfo.content.chordsUrl = document.getElementById('edit-class-chords').value;
+                classInfo.content.exercisesUrl = document.getElementById('edit-class-exercises').value;
+                navigateTo('main-view');
+            }
+        });
+
+        document.getElementById('cancel-edit-class').addEventListener('click', () => {
+            navigateTo('main-view');
+        });
+
+        document.getElementById('edit-student-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const student = state.students.find(s => s.id === state.selectedStudentId);
+            if (student) {
+                student.name = document.getElementById('edit-student-name').value.trim();
+                student.shift = document.getElementById('edit-student-shift').value;
+                navigateTo('main-view');
+            }
+        });
+
+        document.getElementById('cancel-edit-student').addEventListener('click', () => {
+            navigateTo('main-view');
+        });
+
+        document.getElementById('app-container').addEventListener('click', e => {
+            const studentItem = e.target.closest('.student-item-name');
+            const classCard = e.target.closest('.class-card-content');
+            const backBtn = e.target.closest('.back-btn');
+            const deleteStudentBtn = e.target.closest('.delete-btn[data-student-id]');
+            const editStudentBtn = e.target.closest('.edit-btn[data-student-id]');
+            const editClassBtn = e.target.closest('.edit-btn[data-class-id]');
+            const detailViewEditBtn = e.target.closest('#detail-view-edit-btn');
+            
+            if (e.target.closest('a.link-icon')) {
+                e.stopPropagation();
+                return;
+            }
+            
+            if (editStudentBtn) {
+                e.stopPropagation();
+                navigateTo('edit-student-view', editStudentBtn.dataset.studentId);
+                return;
+            }
+
+            if (editClassBtn || detailViewEditBtn) {
+                e.stopPropagation();
+                const classId = editClassBtn ? editClassBtn.dataset.classId : state.selectedClassId;
+                navigateTo('edit-class-view', null, classId);
+                return;
+            }
+            
+            if (deleteStudentBtn) {
+                e.stopPropagation();
+                if (confirm('¿Estás seguro de que quieres eliminar a este alumno?')) {
+                    state.students = state.students.filter(s => s.id !== deleteStudentBtn.dataset.studentId);
+                    render();
+                }
+                return;
+            }
+
+            if (studentItem) navigateTo('student-detail-view', studentItem.dataset.studentId);
+            if (classCard) navigateTo('class-detail-view', null, classCard.dataset.classId);
+            if (backBtn) {
+                e.preventDefault();
+                navigateTo(backBtn.dataset.target);
+            }
+        });
+
+        document.getElementById('student-detail-view').addEventListener('input', e => {
+            const studentId = e.target.dataset.studentId;
+            const classId = e.target.dataset.classId;
+            const student = state.students.find(s => s.id === studentId);
+            if (!student) return;
+            const attendance = student.attendance.find(a => a.classId === classId);
+            if (!attendance) return;
+
+            if (e.target.classList.contains('attendance-select')) {
+                attendance.status = e.target.value;
+            }
+            if (e.target.classList.contains('notes-input')) {
+                attendance.notes = e.target.value;
+            }
+            saveState();
+        });
+
+        // --- INICIALIZACIÓN ---
+        loadState();
+        if (state.classes.length === 0 || state.students.length === 0) {
+            initializeData();
+        }
+        render();
+    });
+    </script>
+</body>
+</html>
